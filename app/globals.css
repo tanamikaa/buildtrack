@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base { body { @apply bg-slate-50 text-slate-900; } }
+
+html { -webkit-text-size-adjust: 100%; }
+body { min-width: 0; overflow-x: hidden; }
+button, input, select, textarea { font: inherit; }
+input, select, textarea { max-width: 100%; }
+
+/* Shared authenticated shell: stack navigation above content on compact screens. */
+main { flex-wrap: wrap; }
+main > aside { flex-basis: 100%; }
+main > aside + section { width: 100%; min-width: 0; flex: 1 1 auto; padding: 1rem max(1rem, env(safe-area-inset-right)) 1.5rem max(1rem, env(safe-area-inset-left)); }
+main > aside + section h1 { overflow-wrap: anywhere; }
+main > aside + section form.flex.flex-wrap > * { min-width: 0; flex: 1 1 100%; }
+main > aside + section table { min-width: 36rem; }
+
+@media (min-width: 640px) {
+  main > aside + section { padding: 1.5rem; }
+  main > aside + section form.flex.flex-wrap > * { flex: 0 1 auto; }
+}
+
+@media (min-width: 768px) {
+  main > aside { flex-basis: auto; }
+  main > aside + section { width: auto; }
+}
+
+@media (min-width: 1024px) {
+  main > aside + section { padding: 3rem; }
+}

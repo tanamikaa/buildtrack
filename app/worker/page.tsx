@@ -1,0 +1,30 @@
+import { requireRole } from "@/lib/auth";
+import { Sidebar } from "@/components/sidebar";
+
+const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
+type Assignment = { project_id: string; daily_wage: number; projects: { name?: string } | { name?: string }[] | null };
+type Attendance = { project_id: string; status: string; attendance_date: string; overtime_hours: number; projects: { name?: string } | { name?: string }[] | null };
+type Advance = { project_id: string | null; amount: number; advance_date: string; reason: string | null; projects: { name?: string } | { name?: string }[] | null };
+const relatedName = (value: { name?: string } | { name?: string }[] | null) => Array.isArray(value) ? value[0]?.name : value?.name;
+
+export default async function WorkerDashboard() {
+  const { supabase, profile, user } = await requireRole(["worker"]);
+  const [{ data: assignments }, { data: attendance }, { data: advances }] = await Promise.all([
+    supabase.from("worker_assignments").select("project_id, daily_wage, projects(name)").eq("worker_id", user.id).eq("status", "active"),
+    supabase.from("attendance").select("project_id, status, attendance_date, overtime_hours, projects(name)").eq("worker_id", user.id).order("attendance_date", { ascending: false }),
+    supabase.from("advances").select("project_id, amount, advance_date, reason, projects(name)").eq("worker_id", user.id).order("advance_date", { ascending: false }),
+  ]);
+  const assignmentRows = (assignments ?? []) as Assignment[];
+  const attendanceRows = (attendance ?? []) as Attendance[];
+  const advanceRows = (advances ?? []) as Advance[];
+  const wageByProject = new Map(assignmentRows.map((assignment) => [assignment.project_id, Number(assignment.daily_wage)]));
+  const days = attendanceRows.filter((row) => row.status === "present" || row.status === "half_day").length;
+  const earned = attendanceRows.reduce((sum, row) => {
+    const wage = wageByProject.get(row.project_id) ?? 0;
+    return sum + (row.status === "present" ? wage : row.status === "half_day" ? wage / 2 : 0) + Number(row.overtime_hours) * wage / 8;
+  }, 0);
+  const advanceTotal = advanceRows.reduce((sum, row) => sum + Number(row.amount), 0);
+  return <main className="flex min-h-screen"><Sidebar name={profile.full_name} role="worker"/><section className="min-w-0 flex-1 bg-slate-50 p-6 lg:p-12"><div className="mx-auto max-w-6xl"><p className="text-sm font-medium uppercase tracking-wide text-amber-600">Worker portal</p><h1 className="mt-1 text-3xl font-bold">My dashboard</h1><div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[["Days worked", days], ["Gross earned", money(earned)], ["Advances", money(advanceTotal)], ["Net payable", money(earned - advanceTotal)]].map(([label, item]) => <article key={String(label)} className="rounded-xl border bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold">{item}</p></article>)}</div><section id="projects" className="mt-10 rounded-xl border bg-white p-6"><h2 className="font-bold">My active projects</h2><div className="mt-3 divide-y">{assignmentRows.length ? assignmentRows.map((item) => <div key={item.project_id} className="flex justify-between gap-3 py-3 text-sm"><span>{relatedName(item.projects) ?? "Project"}</span><span className="text-slate-500">{money(Number(item.daily_wage))} / day</span></div>) : <p className="text-sm text-slate-500">No active project assignments.</p>}</div></section><section id="attendance" className="mt-6 rounded-xl border bg-white p-6"><h2 className="font-bold">My attendance</h2><div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Project</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Overtime</th></tr></thead><tbody>{attendanceRows.length ? attendanceRows.map((row, index) => <tr key={`${row.project_id}-${row.attendance_date}-${index}`} className="border-t"><td className="px-3 py-2">{row.attendance_date}</td><td className="px-3 py-2">{relatedName(row.projects) ?? "Project"}</td><td className="px-3 py-2 capitalize">{row.status.replace("_", " ")}</td><td className="px-3 py-2">{row.overtime_hours ?? 0}</td></tr>) : <tr><td colSpan={4} className="px-3 py-4 text-sm text-slate-500">No attendance records yet.</td></tr>}</tbody></table></div></section><section id="advances" className="mt-6 rounded-xl border bg-white p-6"><h2 className="font-bold">My advances</h2><div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Project</th><th className="px-3 py-2">Reason</th><th className="px-3 py-2">Amount</th></tr></thead><tbody>{advanceRows.length ? advanceRows.map((row, index) => <tr key={`${row.advance_date}-${index}`} className="border-t"><td className="px-3 py-2">{row.advance_date}</td><td className="px-3 py-2">{relatedName(row.projects) ?? "General"}</td><td className="px-3 py-2">{row.reason || "-"}</td><td className="px-3 py-2">{money(Number(row.amount))}</td></tr>) : <tr><td colSpan={4} className="px-3 py-4 text-sm text-slate-500">No advances recorded.</td></tr>}</tbody></table></div></section><section id="salary" className="mt-6 rounded-xl border bg-white p-6"><h2 className="font-bold">My salary summary</h2><div className="mt-3 grid gap-3 sm:grid-cols-3"><Metric label="Gross earned" value={money(earned)}/><Metric label="Advances taken" value={money(advanceTotal)}/><Metric label="Net payable" value={money(earned - advanceTotal)}/></div></section></div></section></main>;
+}
+
+function Metric({ label, value }: { label: string; value: string }) { return <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-lg font-bold">{value}</p></div>; }
