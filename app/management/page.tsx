@@ -1,5 +1,63 @@
-import { Sidebar } from "@/components/sidebar";
+import Link from "next/link";
+import { Icon } from "@/components/sidebar";
+import { PageShell } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { departmentModules } from "@/lib/department";
+import { formatDate, greetingIST } from "@/lib/dates";
 import { managementRoles } from "@/lib/roles";
-const labels: Record<string, { heading: string; modules: string[] }> = { manager: { heading: "Management dashboard", modules: ["Assigned projects", "Attendance", "Expenses", "Advances"] }, project_manager: { heading: "Project management", modules: ["Assigned projects", "Attendance", "Daily logs", "Material requests"] }, site_manager: { heading: "Site management", modules: ["Assigned sites", "Workers", "Attendance", "Daily logs"] }, finance_manager: { heading: "Finance dashboard", modules: ["Expenses", "Salaries", "Advances"] }, hr_manager: { heading: "Workforce dashboard", modules: ["Workers", "Attendance", "Advances", "Salaries"] }, sales_manager: { heading: "Role workspace", modules: [] }, sales_executive: { heading: "Role workspace", modules: [] }, purchase_manager: { heading: "Role workspace", modules: [] } };
-export default async function ManagementDashboard() { const { profile, supabase, user } = await requireRole(managementRoles); const { data: notifications } = await supabase.from("notifications").select("id, title, body, created_at").eq("user_id", user.id).is("read_at", null).order("created_at", { ascending: false }).limit(5); const config = labels[profile.role] ?? labels.manager; return <main className="flex min-h-screen"><Sidebar name={profile.full_name} role={profile.role}/><section className="flex-1 p-8 lg:p-12"><p className="text-sm font-medium text-amber-600">{profile.role.replace("_", " ").toUpperCase()}</p><h1 className="mt-1 text-3xl font-bold">{config.heading}</h1><p className="mt-2 text-slate-500">Your administrator controls which operational modules you may use.</p>{config.modules.length ? <section id="work" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{config.modules.map((module) => <article key={module} className="rounded-xl border bg-white p-5 shadow-sm"><h2 className="font-semibold">{module}</h2><p className="mt-2 text-sm text-slate-500">Access is restricted to your role and assigned work.</p></article>)}</section> : <p className="mt-8 rounded-xl border border-dashed bg-white p-5 text-sm text-slate-500">No operational workspace is enabled for this role yet.</p>}<section id="notifications" className="mt-10 rounded-xl border bg-white p-6"><h2 className="font-bold">Notifications</h2>{notifications?.length ? <ul className="mt-3 divide-y">{notifications.map((item) => <li key={item.id} className="py-3"><p className="font-medium">{item.title}</p><p className="text-sm text-slate-500">{item.body}</p></li>)}</ul> : <p className="mt-3 text-sm text-slate-500">No new notifications.</p>}</section></section></main>; }
+
+export const metadata = { title: "Dashboard" };
+
+export default async function ManagementDashboard() {
+  const { profile, supabase, user } = await requireRole(managementRoles);
+  // Show only the modules this role has been granted (admins configure this on the Users page).
+  const checks = await Promise.all(departmentModules.map((item) => supabase.rpc("has_permission", { target_module: item.permission, target_action: "view" })));
+  const modules = departmentModules.filter((_, index) => checks[index].data === true);
+  const { data: notifications } = await supabase.from("notifications").select("id, title, body, link, created_at").eq("user_id", user.id).is("read_at", null).order("created_at", { ascending: false }).limit(8);
+  const firstName = profile.full_name.split(" ")[0] || profile.full_name;
+  const siteRole = ["manager", "project_manager", "site_manager"].includes(profile.role);
+
+  return (
+    <PageShell name={profile.full_name} role={profile.role} eyebrow={profile.role.replace(/_/g, " ")} title={`${greetingIST()}, ${firstName}`} subtitle="Open a module to get started. Your administrator controls which modules you can use.">
+      <section id="work" className="scroll-mt-6">
+        {modules.length || siteRole ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {siteRole ? <ModuleCard href="/manager/projects" icon="building" title="My sites" description="Attendance, expenses, materials, tasks and daily logs." /> : null}
+            {modules.map((item) => <ModuleCard key={item.key} href={item.href} icon={item.icon} title={item.title} description={item.description} />)}
+          </div>
+        ) : (
+          <div className="card p-8 text-center">
+            <p className="font-semibold">No modules enabled yet</p>
+            <p className="mt-1 text-sm text-slate-500">Ask your administrator to grant permissions for your role on the Users page.</p>
+          </div>
+        )}
+      </section>
+
+      <section id="notifications" className="card scroll-mt-6 p-5 sm:p-6">
+        <div className="flex items-center justify-between"><h2 className="text-lg font-bold">Notifications</h2>{notifications?.length ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{notifications.length} new</span> : null}</div>
+        {notifications?.length ? (
+          <ul className="mt-3 divide-y divide-slate-100">
+            {notifications.map((item) => (
+              <li key={item.id} className="flex items-start gap-3 py-3">
+                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-500" />
+                <div className="min-w-0 flex-1"><p className="font-medium">{item.link ? <Link href={item.link} className="hover:text-amber-700">{item.title}</Link> : item.title}</p>{item.body ? <p className="text-sm text-slate-500">{item.body}</p> : null}</div>
+                <span className="shrink-0 text-xs text-slate-400">{formatDate(item.created_at)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-3 text-sm text-slate-500">You are all caught up.</p>}
+      </section>
+    </PageShell>
+  );
+}
+
+function ModuleCard({ href, icon, title, description }: { href: string; icon: Parameters<typeof Icon>[0]["name"]; title: string; description: string }) {
+  return (
+    <Link href={href} className="card group p-6 transition hover:-translate-y-0.5 hover:border-amber-300">
+      <span className="grid h-11 w-11 place-items-center rounded-xl bg-slate-950 text-amber-400 transition group-hover:bg-amber-400 group-hover:text-slate-950"><Icon name={icon} className="h-5 w-5" /></span>
+      <h2 className="mt-4 text-lg font-bold">{title}</h2>
+      <p className="mt-1 text-sm text-slate-500">{description}</p>
+      <p className="mt-4 text-sm font-medium text-amber-700">Open →</p>
+    </Link>
+  );
+}

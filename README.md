@@ -37,7 +37,8 @@ The schema is written for a fresh project. If the older starter schema has alrea
 
 ## Routes
 
-- `/` role-aware redirect
+- `/` public landing page (signed-in users are redirected to their dashboard)
+- `/management/sales`, `/management/finance`, `/management/procurement`, `/management/workforce` department modules (leads, follow-ups, customers, invoices, payments, suppliers, material approvals, workforce). They need the tables from `supabase/enterprise-upgrade.sql` plus `supabase/repair-permission-rls.sql`; if those are missing the page shows a setup notice instead of crashing.
 - `/login`, `/signup`, `/unauthorized`
 - `/admin`, `/admin/projects`, `/admin/workers`, `/admin/attendance`, `/admin/expenses`, `/admin/advances`, `/admin/salaries`, `/admin/reports`, `/admin/users`
 - `/manager` and the equivalent management routes except users

@@ -2,31 +2,207 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base { body { @apply bg-slate-50 text-slate-900; } }
+/* ---------- Base ---------- */
+@layer base {
+  *, ::before, ::after { border-color: theme("colors.slate.200"); }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-slate-50 text-slate-900;
+    min-width: 0;
+    overflow-x: hidden;
+    background-image: radial-gradient(1200px 400px at 100% -10%, rgb(251 191 36 / 0.07), transparent 60%);
+    background-attachment: fixed;
+  }
+  ::selection { @apply bg-amber-200 text-slate-950; }
+  h1 { @apply tracking-tight text-slate-950; }
+  h2, h3 { @apply tracking-tight; }
 
-html { -webkit-text-size-adjust: 100%; }
-body { min-width: 0; overflow-x: hidden; }
-button, input, select, textarea { font: inherit; }
-input, select, textarea { max-width: 100%; }
+  button, input, select, textarea { font: inherit; }
+  input, select, textarea { max-width: 100%; }
 
-/* Shared authenticated shell: stack navigation above content on compact screens. */
+  /* Every form control in the app gets the same calm look + amber focus ring. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+  select, textarea {
+    @apply border-slate-300 bg-white text-slate-900 shadow-sm transition placeholder:text-slate-400;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):hover, select:hover, textarea:hover { @apply border-slate-400; }
+  input:focus, select:focus, textarea:focus { @apply border-amber-500 outline-none ring-4 ring-amber-500/15; }
+  textarea { min-height: 4.5rem; }
+  input[type="file"] { @apply cursor-pointer border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500; }
+  input[type="file"]::file-selector-button {
+    @apply mr-3 cursor-pointer rounded-md border-0 bg-slate-900 px-3 py-1.5 text-xs font-medium text-white;
+  }
+
+  button { @apply cursor-pointer transition duration-150; }
+  button:not(:disabled):active { transform: translateY(1px); }
+  button:focus-visible, a:focus-visible { @apply outline-none ring-4 ring-amber-500/30; }
+  button:disabled { @apply cursor-not-allowed; }
+
+  /* Tables: readable headers, zebra-free hover rows. */
+  table { border-collapse: separate; border-spacing: 0; }
+  thead th { @apply whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-slate-500; }
+  tbody tr { @apply transition-colors; }
+  tbody tr:hover { @apply bg-slate-50/80; }
+  td { @apply align-top; }
+}
+
+/* ---------- Reusable components ---------- */
+@layer components {
+  .card { @apply rounded-2xl border border-slate-200/80 bg-white shadow-card; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm hover:bg-amber-400 disabled:opacity-60; }
+  .btn-dark { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 disabled:opacity-60; }
+  .btn-ghost { @apply hover:bg-slate-100; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-amber-600; }
+  .field-label { @apply block text-sm font-medium text-slate-700; }
+  .field { @apply mt-1.5 w-full rounded-lg border px-3 py-2.5; }
+}
+
+/* Existing white panels (rounded-xl border bg-white) pick up the card style automatically. */
+.rounded-xl.border.bg-white { @apply border-slate-200/80 shadow-card; }
+.rounded-xl.border.bg-white.shadow-sm { @apply shadow-card; }
+/* Dark primary buttons used across forms. */
+button.bg-slate-950 { @apply hover:bg-slate-800; }
+button.bg-amber-500 { @apply shadow-sm hover:bg-amber-400; }
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animate-in { animation: fade-up 0.35s ease-out both; }
+
+/* ---------- Landing page ---------- */
+html { scroll-behavior: smooth; }
+.hazard { background: repeating-linear-gradient(-45deg, #fbbf24 0 18px, #0a1324 18px 36px); }
+.hazard-dark { background: repeating-linear-gradient(-45deg, #0f172a 0 18px, transparent 18px 36px); opacity: 0.85; }
+.blueprint {
+  background-image: linear-gradient(rgb(148 163 184 / 0.12) 1px, transparent 1px), linear-gradient(90deg, rgb(148 163 184 / 0.12) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%);
+}
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { animation: marquee 32s linear infinite; }
+@keyframes bokeh { 0%, 100% { opacity: 0.25; transform: scale(1); } 50% { opacity: 0.9; transform: scale(1.6); } }
+.bokeh { animation: bokeh 4.5s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.float-slow { animation: float 6s ease-in-out infinite; }
+.float-fast { animation: float 4.2s ease-in-out infinite; }
+
+/* hero entrance */
+@keyframes word-up { from { opacity: 0; transform: translateY(0.6em) skewY(4deg); } to { opacity: 1; transform: none; } }
+.hero-word { animation: word-up 0.7s cubic-bezier(.2,.8,.2,1) both; }
+.hero-in { animation: fade-up 0.7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.8) rotate(-12deg); } 60% { opacity: 1; transform: scale(0.94) rotate(-1deg); } 100% { opacity: 1; transform: scale(1) rotate(-1.5deg); } }
+.stamp { animation: stamp 0.6s cubic-bezier(.3,1.4,.5,1) 0.5s both; }
+/* light sweep across the main button */
+.shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%); transform: translateX(-120%); animation: shine 3.6s ease-in-out 1.5s infinite; }
+@keyframes shine { 0%, 60% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes hazard-move { to { background-position: 51px 0; } }
+.hazard-move { animation: hazard-move 1.6s linear infinite; }
+
+/* scroll reveal (components/landing-motion.tsx) */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.7s cubic-bezier(.2,.8,.2,1), transform 0.7s cubic-bezier(.2,.8,.2,1); }
+.reveal[data-from="left"] { transform: translateX(-40px); }
+.reveal[data-from="right"] { transform: translateX(40px); }
+.reveal[data-from="zoom"] { transform: scale(0.92); }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+/* construction scene (SVG parts animate around their own box) */
+.floor, .cable, .wheel, .drum, .worker-arm, .progress-fill { transform-box: fill-box; }
+@keyframes floor-rise { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
+.floor { transform-origin: bottom; animation: floor-rise 0.55s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes window-glow { 0%, 100% { opacity: 0.15; } 40%, 70% { opacity: 0.95; } }
+.window { opacity: 0.15; animation: window-glow 4.5s ease-in-out infinite; }
+/* crane cycle: lift from ground → swing over building → place → return → lower */
+@keyframes trolley { 0%, 24% { transform: translateX(0); } 46%, 66% { transform: translateX(-155px); } 82%, 100% { transform: translateX(0); } }
+@keyframes hook { 0%, 8% { transform: translateY(282px); } 24%, 46% { transform: translateY(0); } 52%, 62% { transform: translateY(8px); } 66%, 82% { transform: translateY(0); } 100% { transform: translateY(282px); } }
+@keyframes cable { 0%, 8% { transform: scaleY(36.25); } 24%, 46% { transform: scaleY(1); } 52%, 62% { transform: scaleY(2); } 66%, 82% { transform: scaleY(1); } 100% { transform: scaleY(36.25); } }
+.trolley { animation: trolley 12s ease-in-out infinite; }
+.hook { animation: hook 12s ease-in-out infinite; }
+.cable { transform-origin: top; animation: cable 12s ease-in-out infinite; }
+@keyframes truck { from { transform: translateX(-150px); } to { transform: translateX(600px); } }
+.truck { animation: truck 14s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.wheel { transform-origin: center; animation: spin 0.8s linear infinite; }
+.drum { transform-origin: center; animation: spin 2.4s linear infinite; }
+@keyframes arm { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-35deg); } }
+.worker-arm { transform-origin: 0 0; animation: arm 0.9s ease-in-out infinite; }
+@keyframes spark { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--sx), var(--sy)); } }
+.spark { animation: spark 0.9s ease-out infinite; }
+@keyframes cloud { from { transform: translateX(-200px); } to { transform: translateX(700px); } }
+.cloud { animation: cloud 40s linear infinite; }
+@keyframes sun-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.9; } }
+.sun-pulse { animation: sun-pulse 5s ease-in-out infinite; }
+@keyframes beacon { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+.beacon { animation: beacon 1.2s steps(2) infinite; }
+@keyframes progress-fill { 0% { transform: scaleX(0); } 100% { transform: scaleX(0.72); } }
+.progress-fill { transform-origin: left; animation: progress-fill 2.4s cubic-bezier(.2,.8,.2,1) 1s both; }
+
+/* feature tile micro-animations */
+@keyframes tick { 0%, 8% { opacity: 0; transform: scale(0); } 14%, 80% { opacity: 1; transform: scale(1); } 90%, 100% { opacity: 0; transform: scale(0); } }
+.tick { animation: tick 5s cubic-bezier(.3,1.5,.6,1) infinite; }
+@keyframes print { 0%, 10% { clip-path: inset(0 0 100% 0); } 45%, 85% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 100% 0); } }
+.receipt { animation: print 5s ease-in-out infinite; }
+@keyframes brick { 0%, 4% { opacity: 0; transform: translateY(-40px); } 12%, 85% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; transform: none; } }
+.brick { animation: brick 6s cubic-bezier(.3,1.3,.6,1) infinite; }
+@keyframes bar-loop { 0% { transform: scaleY(0.15); } 30%, 80% { transform: scaleY(1); } 100% { transform: scaleY(0.15); } }
+.bar-loop { transform-origin: bottom; animation: bar-loop 4s cubic-bezier(.2,.8,.2,1) infinite; }
+@keyframes ring-pulse { from { opacity: 0.7; transform: scale(0.55); } to { opacity: 0; transform: scale(1.25); } }
+.ring-pulse { animation: ring-pulse 2.4s ease-out infinite; }
+@keyframes orbit-dot { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+.orbit-dot { animation: orbit-dot 2.2s ease-in-out infinite; }
+.orbit-dot:nth-child(4) { animation-delay: 0.4s; } .orbit-dot:nth-child(5) { animation-delay: 0.8s; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.bob { animation: bob 3s ease-in-out infinite; }
+@keyframes pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+.reveal.is-visible .pop { animation: pop 0.45s cubic-bezier(.3,1.5,.6,1) both; }
+.reveal:not(.is-visible) .pop { opacity: 0; }
+@keyframes dash-flow { to { stroke-dashoffset: -12; } }
+.dash-flow { animation: dash-flow 0.8s linear infinite; }
+@keyframes draw { 0% { stroke-dashoffset: 1; } 45%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-in, .marquee, .bokeh, .float-slow, .float-fast, .hero-word, .hero-in, .stamp, .shine::after, .hazard-move,
+  .floor, .window, .trolley, .hook, .cable, .truck, .wheel, .drum, .worker-arm, .spark, .cloud, .sun-pulse, .beacon, .progress-fill,
+  .tick, .receipt, .brick, .bar-loop, .ring-pulse, .orbit-dot, .bob, .pop, .dash-flow, .draw { animation: none !important; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .window { opacity: 0.8; } .draw { stroke-dashoffset: 0; } .progress-fill { transform: scaleX(0.72); }
+  .trolley, .hook, .cable { transform: none; }
+}
+
+/* ---------- Authenticated shell ----------
+   Navigation stacks above content on compact screens. */
 main { flex-wrap: wrap; }
 main > aside { flex-basis: 100%; }
-main > aside + section { width: 100%; min-width: 0; flex: 1 1 auto; padding: 1rem max(1rem, env(safe-area-inset-right)) 1.5rem max(1rem, env(safe-area-inset-left)); }
+main > aside + section {
+  width: 100%; min-width: 0; flex: 1 1 auto;
+  /* bottom padding leaves room for the phone tab bar */
+  padding: 1.25rem max(1rem, env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  animation: fade-up 0.35s ease-out both;
+}
 main > aside + section h1 { overflow-wrap: anywhere; }
 main > aside + section form.flex.flex-wrap > * { min-width: 0; flex: 1 1 100%; }
 main > aside + section table { min-width: 36rem; }
 
 @media (min-width: 640px) {
-  main > aside + section { padding: 1.5rem; }
+  main > aside + section { padding: 1.75rem 1.75rem calc(6rem + env(safe-area-inset-bottom)); }
   main > aside + section form.flex.flex-wrap > * { flex: 0 1 auto; }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+.sheet-up { animation: sheet-up 0.28s cubic-bezier(.2,.8,.2,1) both; }
+
+/* Phones: wide tables scroll sideways inside their card instead of stretching the page. */
+@media (max-width: 639px) {
+  main > aside + section h1 { font-size: 1.6rem; line-height: 2rem; }
+  .card { border-radius: 1.25rem; }
 }
 
 @media (min-width: 768px) {
+  main > aside + section { padding-bottom: 2.5rem; }
+  main { flex-wrap: nowrap; }
   main > aside { flex-basis: auto; }
   main > aside + section { width: auto; }
 }
-
 @media (min-width: 1024px) {
-  main > aside + section { padding: 3rem; }
+  main > aside + section { padding: 2.5rem 3rem; }
 }
+@media (prefers-reduced-motion: reduce) { main > aside + section { animation: none; } }
